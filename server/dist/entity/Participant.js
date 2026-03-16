@@ -29,6 +29,9 @@ let Participant = class Participant {
         this.promo_discount = 0;
         this.enter_date = "";
         this.payment_date = "";
+        this.letter_date = "";
+        this.participant_number = 0;
+        this.created_at = "";
     }
 };
 exports.Participant = Participant;
@@ -96,6 +99,18 @@ __decorate([
     (0, typeorm_1.Column)({ nullable: true }),
     __metadata("design:type", String)
 ], Participant.prototype, "payment_date", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Participant.prototype, "letter_date", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", Number)
+], Participant.prototype, "participant_number", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ nullable: true }),
+    __metadata("design:type", String)
+], Participant.prototype, "created_at", void 0);
 exports.Participant = Participant = __decorate([
     (0, typeorm_1.Entity)()
 ], Participant);

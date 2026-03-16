@@ -237,8 +237,9 @@ AppDataSource.initialize()
           existingParticipant.first_time = req.body.First !== "Нет";
           existingParticipant.user_phone = userPhone;
           existingParticipant.birth_date = req.body.Date || "";
-          existingParticipant.city = req.body.City || "";
-          existingParticipant.church = req.body.Church || "";
+          existingParticipant.city = req.body.City || req.body["Сity"] || "";
+          existingParticipant.church =
+            req.body.Church || req.body["Сhurch"] || "";
           existingParticipant.email = req.body.Email || "";
           existingParticipant.payment_amount = Number(paymentData.amount) || 0;
           existingParticipant.promo_code = paymentData.promocode || "";
@@ -261,8 +262,9 @@ AppDataSource.initialize()
             user_phone: userPhone,
             birth_date: req.body.Date || "",
             paid: false,
-            city: req.body.City || "",
-            church: req.body.Church || "",
+            city: req.body.City || req.body["City"] || req.body["Сity"] || "",
+            church:
+              req.body.Church || req.body["Church"] || req.body["Сhurch"] || "",
             email: req.body.Email || "",
             payment_amount: Number(paymentData.amount) || 0,
             enter_date: "",
@@ -511,10 +513,10 @@ AppDataSource.initialize()
     // app.listen(port, () => {
     //   console.log(`Сервер запущен на порту ${port}`);
     // });
-    app.listen(port, () => console.log(`http on ${port}`));
+    // app.listen(port, () => console.log(`http on ${port}`));
 
-    // const httpsServer = https.createServer(credentials, app);
-    // httpsServer.listen(port, () => console.log(`https on ${port}`));
+    const httpsServer = https.createServer(credentials, app);
+    httpsServer.listen(port, () => console.log(`https on ${port}`));
   })
   .catch((err) => {
     console.error("Error during Data Source initialization", err);

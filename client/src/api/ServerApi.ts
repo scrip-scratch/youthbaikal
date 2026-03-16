@@ -1,7 +1,7 @@
 import axios from "axios";
 
-const server = "http://localhost:5050";
-// const server = "https://youth-baikal.ru:5050";
+// const server = "http://localhost:5050";
+const server = "https://youth-baikal.ru:5050";
 
 export interface CreateParticipantDto {
   user_name: string;

@@ -366,7 +366,7 @@ export const Main = () => {
                     >
                       <td style={{ padding: "1rem", verticalAlign: "middle" }}>
                         <Badge bg="secondary" className="px-2 py-1">
-                          {participant.participant_number || index + 1}
+                          {index + 1}
                         </Badge>
                       </td>
                       <td style={{ padding: "1rem", verticalAlign: "middle" }}>
