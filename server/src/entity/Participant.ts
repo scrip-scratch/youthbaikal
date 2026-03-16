@@ -29,6 +29,9 @@ export class Participant {
   @Column({ nullable: true })
   church: string = "";
 
+  @Column({ type: "boolean", nullable: true })
+  member_of_church: boolean | null = null;
+
   @Column({ nullable: true })
   email: string = "";
 
@@ -64,4 +67,34 @@ export class Participant {
 
   @Column({ nullable: true })
   created_at: string = "";
+
+  // Блок оплаты — Конференция
+  @Column({ type: "real", nullable: true, default: 0 })
+  conference_amount: number | null = null;
+
+  @Column({ type: "text", nullable: true })
+  conference_payment_method: string | null = null;
+
+  @Column({ type: "text", nullable: true })
+  conference_status: string | null = null;
+
+  // Блок оплаты — Банкет
+  @Column({ type: "real", nullable: true })
+  banquet_amount: number | null = null;
+
+  @Column({ type: "text", nullable: true })
+  banquet_payment_method: string | null = null;
+
+  @Column({ type: "text", nullable: true })
+  banquet_status: string | null = null;
+
+  // Блок оплаты — Обеды
+  @Column({ type: "real", nullable: true })
+  lunch_amount: number | null = null;
+
+  @Column({ type: "text", nullable: true })
+  lunch_payment_method: string | null = null;
+
+  @Column({ type: "text", nullable: true })
+  lunch_status: string | null = null;
 }

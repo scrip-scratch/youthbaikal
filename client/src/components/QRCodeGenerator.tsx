@@ -30,7 +30,7 @@ export const QRCodeGenerator = (props: {
         style={{ width: 320 }}
       >
         <QRCodeCanvas
-          value={`https://youth-baikal.ru/participant/${props.userId}`}
+          value={`${typeof window !== "undefined" ? window.location.origin : "https://youth-baikal.ru"}/scan/${props.userId}`}
           size={218}
           style={{ position: "absolute", top: 132, left: 53 }}
           fgColor="#ffffff"

@@ -1,26 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Badge,
   Button,
   Card,
   Col,
   Container,
   Form,
-  Image,
   Row,
   Spinner,
 } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import { CreateParticipantDto, serverApi } from "../api/ServerApi";
-import YouthLogo from "../assets/youth-logo.png";
 import { CheckIcon } from "../components/icons/CheckIcon";
 import { CloseIcon } from "../components/icons/CloseIcon";
-import { EditIcon } from "../components/icons/EditIcon";
 import { MainContainer } from "../components/MainContainer";
 import { getDateFormat } from "../utils/getDateFormat";
 import { calculateAge } from "../utils/calculateAge";
 import { Participant } from "./Main";
 import EditModal from "../components/EditModal";
+
+const ACCENT = "#050E25";
+
+function formatPhoneDisplay(phone: string | null | undefined): string {
+  if (!phone) return "—";
+  const digits = phone.replace(/\D/g, "");
+  return digits || "—";
+}
+
+function formatPaymentMethod(v: string | null | undefined) {
+  if (v == null || v === "") return "—";
+  return v === "cash" ? "Наличные" : v === "card" ? "Безнал" : v;
+}
+
+function formatPaymentStatus(v: string | null | undefined) {
+  if (v == null || v === "") return "—";
+  return v === "paid" ? "Оплачено" : v === "unpaid" ? "Не оплачено" : v;
+}
 
 export const ParticipantPage = () => {
   const { userId } = useParams();
@@ -130,215 +144,228 @@ export const ParticipantPage = () => {
   const InfoRow = ({
     label,
     value,
-    icon,
   }: {
     label: string;
     value: string | React.ReactNode;
-    icon?: React.ReactNode;
   }) => (
     <div
       className="d-flex align-items-center py-2 border-bottom"
-      style={{ minHeight: 40 }}
+      style={{ minHeight: 40, borderColor: "#eee" }}
     >
       <div
         className="text-muted"
-        style={{ minWidth: 180, fontSize: "0.95rem" }}
+        style={{ minWidth: 200, fontSize: "0.95rem" }}
       >
         {label}
       </div>
-      <div
-        className="d-flex align-items-center gap-2"
-        style={{ fontSize: "1rem" }}
-      >
-        {icon}
-        <span>{value}</span>
-      </div>
+      <div style={{ fontSize: "1rem", color: "#333" }}>{value}</div>
     </div>
   );
 
+  const confAmount = participant.conference_amount ?? participant.payment_amount ?? 0;
+  const confStatus = participant.conference_status ?? (participant.paid ? "paid" : "unpaid");
+  const hasBanquet = participant.banquet_amount != null && !Number.isNaN(Number(participant.banquet_amount));
+  const hasLunch = participant.lunch_amount != null && !Number.isNaN(Number(participant.lunch_amount));
+
   return (
     <Container
-      className="d-flex flex-column p-4"
-      style={{ maxWidth: "1400px" }}
+      fluid
+      className="d-flex flex-column p-4 bg-white"
+      style={{ maxWidth: "100%", color: "#333" }}
     >
       {/* Header */}
-      <Card
-        className="mb-4 shadow-sm border-0"
-        style={{
-          background: "#f05a39",
-        }}
-      >
-        <Card.Body className="p-1 px-4">
+      <Card className="mb-4 shadow-sm border-0" style={{ background: ACCENT }}>
+        <Card.Body className="p-2 px-4">
           <div className="d-flex justify-content-between align-items-center">
-            <Image src={YouthLogo} width={75} height={75} />
-            <div className="d-flex gap-2">
-              <Button
-                variant="light"
-                onClick={() => navigate("/")}
-                className="shadow-sm"
-              >
-                ← На главную
-              </Button>
-              <Button
-                variant="outline-light"
-                onClick={() => setEditModal(true)}
-                className="d-flex align-items-center gap-2"
-              >
-                <EditIcon size={20} />
-                Редактировать
-              </Button>
-            </div>
+            <Button
+              variant="link"
+              onClick={() => navigate("/")}
+              className="text-light text-decoration-none p-0"
+            >
+              ← На главную
+            </Button>
+            <Button
+              variant="outline-light"
+              size="sm"
+              onClick={() => setEditModal(true)}
+            >
+              Редактировать
+            </Button>
           </div>
         </Card.Body>
       </Card>
 
-      {/* Participant Info Card */}
+      {/* Основная карточка — на всю ширину */}
       <Card className="mb-4 shadow-sm border-0">
         <Card.Body className="p-4">
-          <div className="d-flex flex-column flex-md-row justify-content-between align-items-start mb-4">
+          <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 pb-3 border-bottom" style={{ borderColor: "#eee" }}>
             <div>
-              <h2 className="mb-2" style={{ fontWeight: 600 }}>
-                {participant.user_name || "-"}
+              <h2 className="mb-2" style={{ fontWeight: 600, color: ACCENT }}>
+                {participant.user_name || "—"}
               </h2>
-              {participant.user_phone && (
-                <div className="text-muted mb-1" style={{ fontSize: "1rem" }}>
-                  📞 {participant.user_phone}
-                </div>
-              )}
+              <div className="text-muted" style={{ fontSize: "1rem" }}>
+                {participant.user_phone ? formatPhoneDisplay(participant.user_phone) : "—"}
+              </div>
               {participant.email && (
-                <div className="text-muted mb-2" style={{ fontSize: "1rem" }}>
-                  ✉️ {participant.email}
+                <div className="text-muted mt-1" style={{ fontSize: "0.95rem" }}>
+                  {participant.email}
                 </div>
               )}
             </div>
-            <Badge
-              bg={participant.paid ? "success" : "danger"}
-              className="px-3 py-2"
-              style={{ fontSize: "0.95rem" }}
+            <div
+              className="px-3 py-2 rounded"
+              style={{
+                border: `1px solid ${ACCENT}`,
+                color: ACCENT,
+                fontWeight: 500,
+              }}
             >
-              {participant.paid ? "Оплачено" : "Не оплачено"}
-            </Badge>
+              {confStatus === "paid" ? "Оплачено" : "Не оплачено"}
+            </div>
           </div>
 
-          <div className="mt-3">
-            <InfoRow
-              label="Возраст"
-              value={
-                participant.birth_date
-                  ? (() => {
-                      const age = calculateAge(participant.birth_date);
-                      return age !== null ? (
-                        <Badge bg="info" className="px-2 py-1">
-                          {age} лет
-                        </Badge>
-                      ) : (
-                        "-"
-                      );
-                    })()
-                  : "-"
-              }
-            />
-            <InfoRow label="Город" value={participant.city || "-"} />
-            <InfoRow label="Церковь" value={participant.church || "-"} />
-            <InfoRow
-              label="Промокод"
-              value={
-                participant.promo_discount ? (
-                  <Badge bg="warning" text="dark" className="px-2 py-1">
-                    {participant.promo_code}
-                  </Badge>
-                ) : (
-                  "-"
-                )
-              }
-            />
-            <InfoRow
-              label="Скидка"
-              value={
-                participant.promo_discount ? participant.promo_discount : "-"
-              }
-            />
-            <InfoRow
-              label="К оплате"
-              value={
-                participant.payment_amount ? (
-                  <span className="fw-semibold" style={{ color: "#28a745" }}>
-                    {participant.payment_amount} ₽
-                  </span>
-                ) : (
-                  "-"
-                )
-              }
-            />
-            <InfoRow
-              label="Первый раз"
-              value=""
-              icon={
-                participant.first_time ? (
-                  <CheckIcon size={20} />
-                ) : (
-                  <CloseIcon size={20} />
-                )
-              }
-            />
-            <InfoRow
-              label="Дата оплаты"
-              value={
-                participant.payment_date ? (
-                  <Badge bg="success" className="px-2 py-1">
-                    {getDateFormat(participant.payment_date)}
-                  </Badge>
-                ) : (
-                  "-"
-                )
-              }
-            />
-            <InfoRow
-              label="Дата письма"
-              value={
-                participant.letter_date ? (
-                  <Badge bg="primary" className="px-2 py-1">
-                    {getDateFormat(participant.letter_date)}
-                  </Badge>
-                ) : (
-                  "-"
-                )
-              }
-            />
-            <InfoRow
-              label="Дата входа"
-              value={
-                participant.enter_date ? (
-                  <Badge bg="secondary" className="px-2 py-1">
-                    {getDateFormat(participant.enter_date)}
-                  </Badge>
-                ) : (
-                  "-"
-                )
-              }
-            />
-            <InfoRow
-              label="Чек"
-              value=""
-              icon={
-                participant.billFile ? (
-                  <CheckIcon size={20} />
-                ) : (
-                  <CloseIcon size={20} />
-                )
-              }
-            />
-          </div>
+          <Row>
+            <Col xs={12} lg={6} xl={4}>
+              <h6 className="mb-3 text-muted" style={{ fontWeight: 600 }}>
+                Основные данные
+              </h6>
+              <InfoRow
+                label="Номер участника"
+                value={participant.participant_number || "—"}
+              />
+              <InfoRow
+                label="Возраст"
+                value={
+                  participant.birth_date
+                    ? (() => {
+                        const age = calculateAge(participant.birth_date);
+                        return age !== null ? `${age} лет` : "—";
+                      })()
+                    : "—"
+                }
+              />
+              <InfoRow label="Город" value={participant.city || "—"} />
+              <InfoRow label="Церковь" value={participant.church || "—"} />
+              <InfoRow
+                label="Член церкви"
+                value={participant.member_of_church === true ? "Да" : participant.member_of_church === false ? "Нет" : "—"}
+              />
+              <InfoRow
+                label="Первый раз"
+                value={participant.first_time ? "Да" : "Нет"}
+              />
+              <InfoRow
+                label="Промокод"
+                value={participant.promo_code || "—"}
+              />
+              <InfoRow
+                label="Скидка"
+                value={participant.promo_discount ? `${participant.promo_discount}` : "—"}
+              />
+            </Col>
+
+            <Col xs={12} lg={6} xl={4}>
+              <h6 className="mb-3 text-muted" style={{ fontWeight: 600 }}>
+                Конференция
+              </h6>
+              <InfoRow
+                label="Сумма"
+                value={confAmount ? `${confAmount} ₽` : "—"}
+              />
+              <InfoRow
+                label="Способ оплаты"
+                value={formatPaymentMethod(participant.conference_payment_method)}
+              />
+              <InfoRow
+                label="Статус"
+                value={formatPaymentStatus(confStatus)}
+              />
+
+              <h6 className="mb-3 mt-4 text-muted" style={{ fontWeight: 600 }}>
+                Банкет
+              </h6>
+              <InfoRow
+                label="Сумма"
+                value={hasBanquet ? `${Number(participant.banquet_amount)} ₽` : "—"}
+              />
+              <InfoRow
+                label="Способ оплаты"
+                value={formatPaymentMethod(participant.banquet_payment_method)}
+              />
+              <InfoRow
+                label="Статус"
+                value={formatPaymentStatus(participant.banquet_status)}
+              />
+
+              <h6 className="mb-3 mt-4 text-muted" style={{ fontWeight: 600 }}>
+                Обеды
+              </h6>
+              <InfoRow
+                label="Сумма"
+                value={hasLunch ? `${Number(participant.lunch_amount)} ₽` : "—"}
+              />
+              <InfoRow
+                label="Способ оплаты"
+                value={formatPaymentMethod(participant.lunch_payment_method)}
+              />
+              <InfoRow
+                label="Статус"
+                value={formatPaymentStatus(participant.lunch_status)}
+              />
+            </Col>
+
+            <Col xs={12} lg={6} xl={4}>
+              <h6 className="mb-3 text-muted" style={{ fontWeight: 600 }}>
+                Даты
+              </h6>
+              <InfoRow
+                label="Дата оплаты"
+                value={participant.payment_date ? getDateFormat(participant.payment_date) : "—"}
+              />
+              <InfoRow
+                label="Дата письма"
+                value={participant.letter_date ? getDateFormat(participant.letter_date) : "—"}
+              />
+              <InfoRow
+                label="Дата входа"
+                value={participant.enter_date ? getDateFormat(participant.enter_date) : "—"}
+              />
+              <InfoRow
+                label="Создан"
+                value={participant.created_at ? getDateFormat(participant.created_at) : "—"}
+              />
+
+              <h6 className="mb-3 mt-4 text-muted" style={{ fontWeight: 600 }}>
+                Чек
+              </h6>
+              <InfoRow
+                label="Файл чека"
+                value={
+                  participant.billFile ? (
+                    <span className="d-flex align-items-center gap-2">
+                      {participant.billFile}
+                      <CheckIcon size={18} />
+                    </span>
+                  ) : (
+                    <span className="d-flex align-items-center gap-2">
+                      Нет <CloseIcon size={18} />
+                    </span>
+                  )
+                }
+              />
+            </Col>
+          </Row>
         </Card.Body>
       </Card>
 
+      {/* Чек и действия — одна строка на всю ширину */}
       <Row className="g-3">
         <Col xs={12} md={6}>
-          <Card className="h-100 shadow-sm border-0">
+          <Card className="shadow-sm border-0">
             <Card.Body>
-              <Card.Title className="h6 mb-3" style={{ fontWeight: 600 }}>
+              <h6 className="mb-3" style={{ fontWeight: 600, color: ACCENT }}>
                 Чек
-              </Card.Title>
+              </h6>
               <Form.Group>
                 <Form.Control
                   ref={fileInputRef}
@@ -350,15 +377,14 @@ export const ParticipantPage = () => {
               </Form.Group>
               {participant.billFile && (
                 <div className="mt-3">
-                  <div className="text-muted small mb-2">
-                    Файл: {participant.billFile}
-                  </div>
+                  <div className="text-muted small mb-2">{participant.billFile}</div>
                   <Button
-                    variant="outline-primary"
+                    variant="outline-dark"
                     size="sm"
                     onClick={handleDownloadBill}
                     disabled={uploading}
-                    className="w-100 shadow-sm"
+                    className="w-100"
+                    style={{ borderColor: ACCENT, color: ACCENT }}
                   >
                     Скачать чек
                   </Button>
@@ -373,29 +399,31 @@ export const ParticipantPage = () => {
           </Card>
         </Col>
         <Col xs={12} md={6}>
-          <Card className="h-100 shadow-sm border-0">
+          <Card className="shadow-sm border-0">
             <Card.Body>
-              <Card.Title className="h6 mb-3" style={{ fontWeight: 600 }}>
-                Действия
-              </Card.Title>
+              <h6 className="mb-3" style={{ fontWeight: 600, color: ACCENT }}>
+                Вход
+              </h6>
               {!participant.enter_date ? (
                 <Button
-                  className="w-100 shadow-sm"
-                  variant="success"
+                  className="w-100"
+                  variant="dark"
                   onClick={handleEnter}
+                  style={{ backgroundColor: ACCENT, borderColor: ACCENT }}
                 >
                   Записать вход
                 </Button>
               ) : (
                 <div>
-                  <div className="text-success mb-3 d-flex align-items-center">
+                  <div className="d-flex align-items-center gap-2 text-muted mb-3">
                     <CheckIcon size={20} />
-                    <span className="ms-2">Участник уже вошел</span>
+                    <span>Участник уже вошёл</span>
                   </div>
                   <Button
-                    variant="outline-secondary"
-                    className="w-100 shadow-sm"
+                    variant="outline-dark"
+                    className="w-100"
                     onClick={handleCancelEnter}
+                    style={{ borderColor: ACCENT, color: ACCENT }}
                   >
                     Отменить вход
                   </Button>

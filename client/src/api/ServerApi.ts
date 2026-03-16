@@ -3,6 +3,9 @@ import axios from "axios";
 // const server = "http://localhost:5050";
 const server = "https://youth-baikal.ru:5050";
 
+export type PaymentMethod = "cash" | "card" | "" | null;
+export type PaymentStatus = "paid" | "unpaid" | "" | null;
+
 export interface CreateParticipantDto {
   user_name: string;
   user_phone: string;
@@ -17,6 +20,16 @@ export interface CreateParticipantDto {
   payment_date?: string;
   letter_date?: string;
   birth_date?: string;
+  member_of_church?: boolean | null;
+  conference_amount?: number | null;
+  conference_payment_method?: PaymentMethod;
+  conference_status?: PaymentStatus;
+  banquet_amount?: number | null;
+  banquet_payment_method?: PaymentMethod;
+  banquet_status?: PaymentStatus | null;
+  lunch_amount?: number | null;
+  lunch_payment_method?: PaymentMethod;
+  lunch_status?: PaymentStatus | null;
 }
 
 class ServerApi {

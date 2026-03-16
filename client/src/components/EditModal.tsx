@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
+import { Button, Card, Col, Form, Row, Spinner } from "react-bootstrap";
 import Modal from "react-bootstrap/Modal";
 import { Participant } from "../pages/Main";
-import { CreateParticipantDto, serverApi } from "../api/ServerApi";
+import { CreateParticipantDto, PaymentMethod, PaymentStatus, serverApi } from "../api/ServerApi";
 
 export default function EditModal(props: {
   show: boolean;
@@ -27,6 +27,16 @@ export default function EditModal(props: {
   const [paymentDate, setPaymentDate] = useState<string>("");
   const [letterDate, setLetterDate] = useState<string>("");
   const [birthDate, setBirthDate] = useState<string>("");
+  const [memberOfChurch, setMemberOfChurch] = useState<boolean>(false);
+  const [conferenceAmount, setConferenceAmount] = useState<number>(0);
+  const [conferenceMethod, setConferenceMethod] = useState<string>("");
+  const [conferenceStatus, setConferenceStatus] = useState<string>("unpaid");
+  const [banquetAmount, setBanquetAmount] = useState<string>("");
+  const [banquetMethod, setBanquetMethod] = useState<string>("");
+  const [banquetStatus, setBanquetStatus] = useState<string>("");
+  const [lunchAmount, setLunchAmount] = useState<string>("");
+  const [lunchMethod, setLunchMethod] = useState<string>("");
+  const [lunchStatus, setLunchStatus] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSumbit = async () => {
@@ -53,29 +63,38 @@ export default function EditModal(props: {
       }
     }
 
-    // Затем обновляем остальные данные
+    const confStatus = conferenceStatus || (paid ? "paid" : "unpaid");
     props.onSubmit({
       userId: props.participant.user_id,
       data: {
         user_name: username,
         user_phone: phone,
         first_time: firstTime,
-        paid: paid,
-        city: city,
-        church: church,
-        email: email,
+        paid,
+        city,
+        church,
+        email,
         promo_code: promoCode,
         promo_discount: promoDiscount,
         payment_amount: paymentAmount,
         payment_date: paymentDate,
         letter_date: letterDate,
-        // Преобразуем дату из YYYY-MM-DD в DD-MM-YYYY для сохранения
         birth_date: birthDate
           ? (() => {
               const [year, month, day] = birthDate.split("-");
               return `${day}-${month}-${year}`;
             })()
           : "",
+        member_of_church: memberOfChurch,
+        conference_amount: conferenceAmount ?? paymentAmount,
+        conference_payment_method: (conferenceMethod || undefined) as PaymentMethod | undefined,
+        conference_status: confStatus as PaymentStatus,
+        banquet_amount: banquetAmount.trim() === "" ? null : (Number(banquetAmount) || null),
+        banquet_payment_method: (banquetMethod || undefined) as PaymentMethod | undefined,
+        banquet_status: (banquetStatus || undefined) as PaymentStatus | undefined,
+        lunch_amount: lunchAmount.trim() === "" ? null : (Number(lunchAmount) || null),
+        lunch_payment_method: (lunchMethod || undefined) as PaymentMethod | undefined,
+        lunch_status: (lunchStatus || undefined) as PaymentStatus | undefined,
       },
     });
 
@@ -121,6 +140,16 @@ export default function EditModal(props: {
       return dateStr;
     };
     setBirthDate(formatBirthDateForInput(props.participant.birth_date || ""));
+    setMemberOfChurch(props.participant.member_of_church === true);
+    setConferenceAmount(Number(props.participant.conference_amount ?? props.participant.payment_amount ?? 0));
+    setConferenceMethod(props.participant.conference_payment_method || "");
+    setConferenceStatus(props.participant.conference_status ?? (props.participant.paid ? "paid" : "unpaid"));
+    setBanquetAmount(props.participant.banquet_amount != null ? String(props.participant.banquet_amount) : "");
+    setBanquetMethod(props.participant.banquet_payment_method || "");
+    setBanquetStatus(props.participant.banquet_status || "");
+    setLunchAmount(props.participant.lunch_amount != null ? String(props.participant.lunch_amount) : "");
+    setLunchMethod(props.participant.lunch_payment_method || "");
+    setLunchStatus(props.participant.lunch_status || "");
     setSelectedFile(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -139,7 +168,7 @@ export default function EditModal(props: {
       <Modal.Header
         closeButton
         style={{
-          background: "#f05a39",
+          background: "#050E25",
           color: "white",
           borderBottom: "none",
         }}
@@ -155,11 +184,8 @@ export default function EditModal(props: {
           {/* Личная информация */}
           <Card className="mb-3 shadow-sm border-0">
             <Card.Body className="p-3">
-              <h6
-                className="mb-3"
-                style={{ fontWeight: 600, color: "#495057" }}
-              >
-                👤 Личная информация
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>
+                Личная информация
               </h6>
               <Row className="g-3">
                 <Col xs={12} md={6}>
@@ -236,11 +262,8 @@ export default function EditModal(props: {
           {/* Местоположение */}
           <Card className="mb-3 shadow-sm border-0">
             <Card.Body className="p-3">
-              <h6
-                className="mb-3"
-                style={{ fontWeight: 600, color: "#495057" }}
-              >
-                📍 Местоположение
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>
+                Местоположение
               </h6>
               <Row className="g-3">
                 <Col xs={12} md={6}>
@@ -267,6 +290,88 @@ export default function EditModal(props: {
                     />
                   </Form.Group>
                 </Col>
+                <Col xs={12}>
+                  <Form.Check
+                    type="checkbox"
+                    label="Член церкви"
+                    checked={memberOfChurch}
+                    onChange={(e) => setMemberOfChurch(e.target.checked)}
+                  />
+                </Col>
+              </Row>
+            </Card.Body>
+          </Card>
+
+          {/* Оплата — Конференция, Банкет, Обеды */}
+          <Card className="mb-3 shadow-sm border-0">
+            <Card.Body className="p-3">
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>Оплата — Конференция</h6>
+              <Row className="g-2 mb-3">
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Сумма</Form.Label>
+                  <Form.Control type="number" value={conferenceAmount || ""} onChange={(e) => setConferenceAmount(Number(e.target.value) || 0)} />
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Способ</Form.Label>
+                  <Form.Select value={conferenceMethod} onChange={(e) => setConferenceMethod(e.target.value)}>
+                    <option value="">Пусто</option>
+                    <option value="cash">Наличные</option>
+                    <option value="card">Безнал</option>
+                  </Form.Select>
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Статус</Form.Label>
+                  <Form.Select value={conferenceStatus} onChange={(e) => setConferenceStatus(e.target.value)}>
+                    <option value="paid">Оплачено</option>
+                    <option value="unpaid">Не оплачено</option>
+                  </Form.Select>
+                </Col>
+              </Row>
+              <h6 className="mb-2 mt-3" style={{ fontWeight: 600, color: "#050E25" }}>Оплата — Банкет</h6>
+              <Row className="g-2 mb-3">
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Сумма</Form.Label>
+                  <Form.Control type="number" placeholder="—" value={banquetAmount} onChange={(e) => setBanquetAmount(e.target.value)} />
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Способ</Form.Label>
+                  <Form.Select value={banquetMethod} onChange={(e) => setBanquetMethod(e.target.value)}>
+                    <option value="">Пусто</option>
+                    <option value="cash">Наличные</option>
+                    <option value="card">Безнал</option>
+                  </Form.Select>
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Статус</Form.Label>
+                  <Form.Select value={banquetStatus} onChange={(e) => setBanquetStatus(e.target.value)}>
+                    <option value="">Пусто</option>
+                    <option value="paid">Оплачено</option>
+                    <option value="unpaid">Не оплачено</option>
+                  </Form.Select>
+                </Col>
+              </Row>
+              <h6 className="mb-2 mt-3" style={{ fontWeight: 600, color: "#050E25" }}>Оплата — Обеды</h6>
+              <Row className="g-2">
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Сумма</Form.Label>
+                  <Form.Control type="number" placeholder="—" value={lunchAmount} onChange={(e) => setLunchAmount(e.target.value)} />
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Способ</Form.Label>
+                  <Form.Select value={lunchMethod} onChange={(e) => setLunchMethod(e.target.value)}>
+                    <option value="">Пусто</option>
+                    <option value="cash">Наличные</option>
+                    <option value="card">Безнал</option>
+                  </Form.Select>
+                </Col>
+                <Col xs={12} md={4}>
+                  <Form.Label className="mb-0 small">Статус</Form.Label>
+                  <Form.Select value={lunchStatus} onChange={(e) => setLunchStatus(e.target.value)}>
+                    <option value="">Пусто</option>
+                    <option value="paid">Оплачено</option>
+                    <option value="unpaid">Не оплачено</option>
+                  </Form.Select>
+                </Col>
               </Row>
             </Card.Body>
           </Card>
@@ -274,11 +379,8 @@ export default function EditModal(props: {
           {/* Оплата и промокоды */}
           <Card className="mb-3 shadow-sm border-0">
             <Card.Body className="p-3">
-              <h6
-                className="mb-3"
-                style={{ fontWeight: 600, color: "#495057" }}
-              >
-                💰 Оплата и промокоды
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>
+                Оплата и промокоды
               </h6>
               <Row className="g-3">
                 <Col xs={12} md={6}>
@@ -330,32 +432,14 @@ export default function EditModal(props: {
                     <Form.Check
                       type="switch"
                       id="paid-switch"
-                      label={
-                        <span>
-                          Оплачено{" "}
-                          {paid && (
-                            <Badge bg="success" className="ms-2">
-                              ✓
-                            </Badge>
-                          )}
-                        </span>
-                      }
+                      label={<span>Оплачено {paid && "✓"}</span>}
                       checked={paid}
                       onChange={() => setPaid(!paid)}
                     />
                     <Form.Check
                       type="switch"
                       id="first-time-switch"
-                      label={
-                        <span>
-                          Первый раз{" "}
-                          {firstTime && (
-                            <Badge bg="info" className="ms-2">
-                              ✓
-                            </Badge>
-                          )}
-                        </span>
-                      }
+                      label={<span>Первый раз {firstTime && "✓"}</span>}
                       checked={firstTime}
                       onChange={() => setFirstTime(!firstTime)}
                     />
@@ -368,11 +452,8 @@ export default function EditModal(props: {
           {/* Даты */}
           <Card className="mb-3 shadow-sm border-0">
             <Card.Body className="p-3">
-              <h6
-                className="mb-3"
-                style={{ fontWeight: 600, color: "#495057" }}
-              >
-                📅 Даты
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>
+                Даты
               </h6>
               <Row className="g-3">
                 <Col xs={12} md={4}>
@@ -418,11 +499,8 @@ export default function EditModal(props: {
           {/* Чек */}
           <Card className="mb-3 shadow-sm border-0">
             <Card.Body className="p-3">
-              <h6
-                className="mb-3"
-                style={{ fontWeight: 600, color: "#495057" }}
-              >
-                📄 Чек
+              <h6 className="mb-3" style={{ fontWeight: 600, color: "#050E25" }}>
+                Чек
               </h6>
               <Form.Group>
                 <Form.Control
@@ -434,19 +512,11 @@ export default function EditModal(props: {
                 />
                 {selectedFile && (
                   <div className="mt-2 p-2 bg-light rounded">
-                    <Badge bg="info" className="me-2">
-                      Новый файл
-                    </Badge>
-                    <span className="text-muted small">
-                      {selectedFile.name}
-                    </span>
+                    <span className="text-muted small">{selectedFile.name}</span>
                   </div>
                 )}
                 {props.participant.billFile && !selectedFile && (
                   <div className="mt-2 p-2 bg-light rounded">
-                    <Badge bg="secondary" className="me-2">
-                      Текущий
-                    </Badge>
                     <span className="text-muted small">
                       {props.participant.billFile}
                     </span>
@@ -474,7 +544,7 @@ export default function EditModal(props: {
           onClick={handleSumbit}
           disabled={uploading}
           className="shadow-sm"
-          style={{ minWidth: "120px" }}
+          style={{ minWidth: "120px", backgroundColor: "#050E25", borderColor: "#050E25" }}
         >
           {uploading ? (
             <>

@@ -130,7 +130,7 @@ export const Statistics = () => {
       <Card
         className="mb-4 shadow-sm border-0"
         style={{
-          background: "#f05a39",
+          background: "#050E25",
         }}
       >
         <Card.Body className="p-1 px-4">

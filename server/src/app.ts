@@ -122,6 +122,7 @@ AppDataSource.initialize()
         birth_date: req.body.birth_date,
         city: req.body.city,
         church: req.body.church,
+        member_of_church: req.body.member_of_church ?? null,
         email: req.body.email,
         paid: req.body.paid,
         payment_amount: req.body.payment_amount,
@@ -130,6 +131,17 @@ AppDataSource.initialize()
         promo_discount: req.body.promo_discount,
         participant_number: participantNumber,
         created_at: new Date().toISOString(),
+        conference_amount:
+          req.body.conference_amount ?? req.body.payment_amount ?? 0,
+        conference_payment_method: req.body.conference_payment_method ?? null,
+        conference_status:
+          req.body.conference_status ?? (req.body.paid ? "paid" : "unpaid"),
+        banquet_amount: req.body.banquet_amount ?? null,
+        banquet_payment_method: req.body.banquet_payment_method ?? null,
+        banquet_status: req.body.banquet_status ?? null,
+        lunch_amount: req.body.lunch_amount ?? null,
+        lunch_payment_method: req.body.lunch_payment_method ?? null,
+        lunch_status: req.body.lunch_status ?? null,
       });
       const response = await participantRepository.save(participant);
       res.json({ success: true, participant: response });
@@ -231,8 +243,38 @@ AppDataSource.initialize()
         }, 0);
         const participantNumber = maxNumber + 1;
 
+        const totalAmount = Number(paymentData.amount) || 0;
+        const products: string[] = Array.isArray(paymentData.products)
+          ? paymentData.products
+          : [];
+        let conferenceAmount = totalAmount;
+        let banquetAmount: number | null = null;
+        let lunchAmount: number | null = null;
+        if (products.length > 0) {
+          conferenceAmount = 0;
+          for (const item of products) {
+            const str = String(item).toLowerCase();
+            if (str.includes("банкет")) {
+              const match = String(item).match(/=(\d+)/);
+              banquetAmount = match ? Number(match[1]) : totalAmount / 3;
+            } else if (str.includes("обед")) {
+              const match = String(item).match(/=(\d+)/);
+              lunchAmount = match ? Number(match[1]) : totalAmount / 3;
+            } else {
+              const match = String(item).match(/=(\d+)/);
+              conferenceAmount += match ? Number(match[1]) : 0;
+            }
+          }
+          if (
+            conferenceAmount === 0 &&
+            banquetAmount === null &&
+            lunchAmount === null
+          ) {
+            conferenceAmount = totalAmount;
+          }
+        }
+
         if (existingParticipant) {
-          // Обновляем существующую просроченную заявку
           existingParticipant.user_name = userName;
           existingParticipant.first_time = req.body.First !== "Нет";
           existingParticipant.user_phone = userPhone;
@@ -241,20 +283,30 @@ AppDataSource.initialize()
           existingParticipant.church =
             req.body.Church || req.body["Сhurch"] || "";
           existingParticipant.email = req.body.Email || "";
-          existingParticipant.payment_amount = Number(paymentData.amount) || 0;
+          existingParticipant.payment_amount = totalAmount;
           existingParticipant.promo_code = paymentData.promocode || "";
           existingParticipant.promo_discount =
             Number(paymentData.discount) || 0;
           existingParticipant.paid = false;
           existingParticipant.payment_date = "";
           existingParticipant.created_at = new Date().toISOString();
+          existingParticipant.conference_amount = conferenceAmount;
+          existingParticipant.conference_payment_method = null;
+          existingParticipant.conference_status = "unpaid";
+          existingParticipant.banquet_amount = banquetAmount;
+          existingParticipant.banquet_payment_method = null;
+          existingParticipant.banquet_status =
+            banquetAmount != null ? "unpaid" : null;
+          existingParticipant.lunch_amount = lunchAmount;
+          existingParticipant.lunch_payment_method = null;
+          existingParticipant.lunch_status =
+            lunchAmount != null ? "unpaid" : null;
 
           const response = await participantRepository.save(
             existingParticipant
           );
           res.json(response);
         } else {
-          // Создаем нового участника
           const participant = participantRepository.create({
             user_id: uuidv4(),
             user_name: userName,
@@ -266,12 +318,21 @@ AppDataSource.initialize()
             church:
               req.body.Church || req.body["Church"] || req.body["Сhurch"] || "",
             email: req.body.Email || "",
-            payment_amount: Number(paymentData.amount) || 0,
+            payment_amount: totalAmount,
             enter_date: "",
             promo_code: paymentData.promocode || "",
             promo_discount: Number(paymentData.discount) || 0,
             participant_number: participantNumber,
             created_at: new Date().toISOString(),
+            conference_amount: conferenceAmount,
+            conference_payment_method: null,
+            conference_status: "unpaid",
+            banquet_amount: banquetAmount,
+            banquet_payment_method: null,
+            banquet_status: banquetAmount != null ? "unpaid" : null,
+            lunch_amount: lunchAmount,
+            lunch_payment_method: null,
+            lunch_status: lunchAmount != null ? "unpaid" : null,
           });
 
           const response = await participantRepository.save(participant);
@@ -302,6 +363,16 @@ AppDataSource.initialize()
         promo_discount,
         payment_date,
         letter_date,
+        member_of_church,
+        conference_amount,
+        conference_payment_method,
+        conference_status,
+        banquet_amount,
+        banquet_payment_method,
+        banquet_status,
+        lunch_amount,
+        lunch_payment_method,
+        lunch_status,
       } = req.body;
 
       if (token !== secretToken) {
@@ -335,6 +406,24 @@ AppDataSource.initialize()
         if (letter_date !== undefined) {
           participant.letter_date = letter_date;
         }
+        if (member_of_church !== undefined)
+          participant.member_of_church = member_of_church;
+        if (conference_amount !== undefined)
+          participant.conference_amount = conference_amount;
+        if (conference_payment_method !== undefined)
+          participant.conference_payment_method = conference_payment_method;
+        if (conference_status !== undefined)
+          participant.conference_status = conference_status;
+        if (banquet_amount !== undefined)
+          participant.banquet_amount = banquet_amount;
+        if (banquet_payment_method !== undefined)
+          participant.banquet_payment_method = banquet_payment_method;
+        if (banquet_status !== undefined)
+          participant.banquet_status = banquet_status;
+        if (lunch_amount !== undefined) participant.lunch_amount = lunch_amount;
+        if (lunch_payment_method !== undefined)
+          participant.lunch_payment_method = lunch_payment_method;
+        if (lunch_status !== undefined) participant.lunch_status = lunch_status;
 
         const updatedUser = await participantRepository.save(participant);
         res.status(200).json(updatedUser);
@@ -513,10 +602,10 @@ AppDataSource.initialize()
     // app.listen(port, () => {
     //   console.log(`Сервер запущен на порту ${port}`);
     // });
-    // app.listen(port, () => console.log(`http on ${port}`));
+    app.listen(port, () => console.log(`http on ${port}`));
 
-    const httpsServer = https.createServer(credentials, app);
-    httpsServer.listen(port, () => console.log(`https on ${port}`));
+    // const httpsServer = https.createServer(credentials, app);
+    // httpsServer.listen(port, () => console.log(`https on ${port}`));
   })
   .catch((err) => {
     console.error("Error during Data Source initialization", err);
